@@ -1,0 +1,17 @@
+[
+  {"model": "teachers.language", "pk": 1, "fields": {"code": "en", "name": "English"}},
+  {"model": "teachers.language", "pk": 2, "fields": {"code": "es", "name": "Spanish"}},
+  {"model": "teachers.language", "pk": 3, "fields": {"code": "fr", "name": "French"}},
+  {"model": "teachers.language", "pk": 4, "fields": {"code": "de", "name": "German"}},
+  {"model": "teachers.language", "pk": 5, "fields": {"code": "zh", "name": "Chinese (Mandarin)"}},
+  {"model": "teachers.language", "pk": 6, "fields": {"code": "ja", "name": "Japanese"}},
+  {"model": "teachers.language", "pk": 7, "fields": {"code": "ko", "name": "Korean"}},
+  {"model": "teachers.language", "pk": 8, "fields": {"code": "pt", "name": "Portuguese"}},
+  {"model": "teachers.language", "pk": 9, "fields": {"code": "it", "name": "Italian"}},
+  {"model": "teachers.language", "pk": 10, "fields": {"code": "ru", "name": "Russian"}},
+  {"model": "teachers.language", "pk": 11, "fields": {"code": "ar", "name": "Arabic"}},
+  {"model": "teachers.language", "pk": 12, "fields": {"code": "hi", "name": "Hindi"}},
+  {"model": "teachers.language", "pk": 13, "fields": {"code": "nl", "name": "Dutch"}},
+  {"model": "teachers.language", "pk": 14, "fields": {"code": "sv", "name": "Swedish"}},
+  {"model": "teachers.language", "pk": 15, "fields": {"code": "pl", "name": "Polish"}}
+]
