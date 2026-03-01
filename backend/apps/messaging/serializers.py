@@ -1,6 +1,7 @@
 from rest_framework import serializers
+from django.utils import timezone
 from apps.users.serializers import UserSerializer
-from .models import Conversation, Message
+from .models import Conversation, Message, TextLessonPlan, TextLessonSubscription
 
 
 class MessageSerializer(serializers.ModelSerializer):
@@ -37,3 +38,32 @@ class ConversationSerializer(serializers.ModelSerializer):
         if last is None:
             return None
         return MessageSerializer(last).data
+
+
+class TextLessonPlanSerializer(serializers.ModelSerializer):
+    teacher_name = serializers.CharField(source="teacher.user.full_name", read_only=True)
+
+    class Meta:
+        model = TextLessonPlan
+        fields = ("id", "teacher", "teacher_name", "name", "duration_days", "price", "is_active", "created_at")
+        read_only_fields = ("id", "teacher", "teacher_name", "created_at")
+
+
+class TextLessonSubscriptionSerializer(serializers.ModelSerializer):
+    plan = TextLessonPlanSerializer(read_only=True)
+    days_remaining = serializers.SerializerMethodField()
+    conversation_id = serializers.IntegerField(source="conversation_id", read_only=True)
+
+    class Meta:
+        model = TextLessonSubscription
+        fields = (
+            "id", "plan", "status", "purchased_at", "starts_at", "expires_at",
+            "days_remaining", "conversation_id",
+        )
+        read_only_fields = fields
+
+    def get_days_remaining(self, obj):
+        if not obj.is_currently_active:
+            return 0
+        delta = obj.expires_at - timezone.now()
+        return max(0, delta.days)

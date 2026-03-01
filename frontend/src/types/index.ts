@@ -121,3 +121,25 @@ export interface AuthTokens {
   access: string;
   refresh: string;
 }
+
+export interface TextLessonPlan {
+  id: number;
+  teacher: number;
+  teacher_name: string;
+  name: string;
+  duration_days: number;
+  price: string;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface TextLessonSubscription {
+  id: number;
+  plan: TextLessonPlan;
+  status: 'active' | 'expired' | 'cancelled';
+  purchased_at: string;
+  starts_at: string;
+  expires_at: string;
+  days_remaining: number;
+  conversation_id: number | null;
+}

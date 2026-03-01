@@ -8,7 +8,7 @@ import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { StarRating } from '@/components/ui/star-rating';
 import { Button } from '@/components/ui/button';
-import { User, BookOpen, MessageSquare } from 'lucide-react';
+import { User, BookOpen, MessageSquare, Clock } from 'lucide-react';
 
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -40,6 +40,22 @@ export function TeacherProfilePage() {
     mutationFn: (otherUserId: number) => messagingApi.getOrCreate({ other_user_id: otherUserId }),
     onSuccess: (conv) => navigate(`/messages/${conv.id}`),
   });
+
+  const { data: textPlans } = useQuery({
+    queryKey: ['teacher-text-plans', teacherId],
+    queryFn: () => messagingApi.listTeacherPlans(teacherId),
+    enabled: !!teacherId,
+  });
+
+  const purchaseMutation = useMutation({
+    mutationFn: (planId: number) => messagingApi.purchaseSubscription(planId),
+    onSuccess: (sub) => {
+      if (sub.conversation_id) navigate(`/messages/${sub.conversation_id}`);
+    },
+  });
+
+  const isOwnProfile = user && teacher && user.id === teacher.user.id;
+  const showTextPlans = user && !isOwnProfile && textPlans && textPlans.length > 0;
 
   if (isLoading) return <div className="py-20 text-center text-gray-500">Loading...</div>;
   if (!teacher) return <div className="py-20 text-center text-gray-500">Teacher not found.</div>;
@@ -108,6 +124,36 @@ export function TeacherProfilePage() {
         <Card>
           <CardHeader><h2 className="font-semibold text-gray-900">About</h2></CardHeader>
           <CardBody><p className="text-gray-600">{teacher.user.bio}</p></CardBody>
+        </Card>
+      )}
+
+      {/* Text Lessons */}
+      {showTextPlans && (
+        <Card>
+          <CardHeader><h2 className="font-semibold text-gray-900">Text Lessons</h2></CardHeader>
+          <CardBody className="space-y-3">
+            {textPlans!.map((plan) => (
+              <div key={plan.id} className="flex items-center justify-between rounded-lg border border-gray-100 bg-gray-50 px-4 py-3">
+                <div className="space-y-0.5">
+                  <p className="font-medium text-gray-900">{plan.name}</p>
+                  <p className="flex items-center gap-1 text-sm text-gray-500">
+                    <Clock className="h-3.5 w-3.5" />
+                    {plan.duration_days} {plan.duration_days === 1 ? 'day' : 'days'} of access
+                  </p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="text-lg font-bold text-blue-600">${plan.price}</span>
+                  <Button
+                    size="sm"
+                    onClick={() => purchaseMutation.mutate(plan.id)}
+                    isLoading={purchaseMutation.isPending}
+                  >
+                    Buy
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </CardBody>
         </Card>
       )}
 

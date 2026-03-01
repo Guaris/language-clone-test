@@ -115,4 +115,8 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.lessons.tasks.check_completed_lessons",
         "schedule": 300,  # every 5 minutes
     },
+    "expire-text-lesson-subscriptions": {
+        "task": "apps.messaging.tasks.expire_text_lesson_subscriptions",
+        "schedule": 300,  # every 5 minutes
+    },
 }

@@ -56,6 +56,11 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
         if not body:
             return
 
+        is_open = await self._conversation_is_open(self.conversation_id)
+        if not is_open:
+            await self.send_json({"error": "subscription_expired"})
+            return
+
         message = await self._save_message(self.user, self.conversation_id, body)
 
         await self.channel_layer.group_send(
@@ -95,6 +100,16 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
             Q(participant_1=user) | Q(participant_2=user),
             pk=conversation_id,
         ).exists()
+
+    @database_sync_to_async
+    def _conversation_is_open(self, conversation_id):
+        from .models import Conversation
+        from .utils import conversation_is_open
+        try:
+            conversation = Conversation.objects.select_related("text_subscription").get(pk=conversation_id)
+        except Conversation.DoesNotExist:
+            return False
+        return conversation_is_open(conversation)
 
     @database_sync_to_async
     def _save_message(self, user, conversation_id, body):

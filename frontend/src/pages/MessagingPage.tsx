@@ -1,21 +1,52 @@
 import { useState, useCallback, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { messagingApi } from '@/api/messaging';
 import { ConversationList } from '@/components/ConversationList';
 import { MessageThread } from '@/components/MessageThread';
 import { MessageInput } from '@/components/MessageInput';
 import { useWebSocket } from '@/hooks/useWebSocket';
-import type { Message } from '@/types';
+import type { Message, TextLessonSubscription } from '@/types';
+
+function SubscriptionBanner({ sub, teacherId }: { sub: TextLessonSubscription; teacherId?: number }) {
+  const expiryDate = new Date(sub.expires_at).toLocaleDateString();
+  if (sub.days_remaining <= 1 && sub.status === 'active') {
+    return (
+      <div className="bg-amber-50 px-4 py-1.5 text-xs text-amber-700 text-center border-b border-amber-200 flex items-center justify-center gap-2">
+        <span>Expires tomorrow</span>
+        {teacherId && (
+          <Link to={`/teachers/${teacherId}`} className="underline font-medium">Renew</Link>
+        )}
+      </div>
+    );
+  }
+  if (sub.status === 'active') {
+    return (
+      <div className="bg-green-50 px-4 py-1.5 text-xs text-green-700 text-center border-b border-green-200">
+        Text access active · expires {expiryDate}
+      </div>
+    );
+  }
+  return null;
+}
 
 function ActiveThread({ conversationId }: { conversationId: number }) {
   const queryClient = useQueryClient();
+  const [expiredError, setExpiredError] = useState(false);
 
   const { data, isLoading } = useQuery({
     queryKey: ['messages', conversationId],
     queryFn: () => messagingApi.listMessages(conversationId),
     staleTime: 0,
   });
+
+  const { data: subscriptions } = useQuery({
+    queryKey: ['my-subscriptions'],
+    queryFn: messagingApi.listMySubscriptions,
+    staleTime: 30_000,
+  });
+
+  const activeSub = subscriptions?.find((s) => s.conversation_id === conversationId);
 
   const messages = data?.results ?? [];
 
@@ -28,13 +59,19 @@ function ActiveThread({ conversationId }: { conversationId: number }) {
   }, [conversationId, messages.length, queryClient]);
 
   const handleIncoming = useCallback(
-    (msg: Message) => {
+    (msg: Message | { error: string }) => {
+      if ('error' in msg) {
+        if (msg.error === 'subscription_expired') {
+          setExpiredError(true);
+        }
+        return;
+      }
       queryClient.setQueryData(
         ['messages', conversationId],
         (old: { results: Message[] } | undefined) => {
           if (!old) return { count: 1, next: null, previous: null, results: [msg] };
           // Avoid duplicates
-          if (old.results.some((m) => m.id === msg.id)) return old;
+          if (old.results.some((m) => m.id === (msg as Message).id)) return old;
           return { ...old, results: [...old.results, msg] };
         },
       );
@@ -44,7 +81,7 @@ function ActiveThread({ conversationId }: { conversationId: number }) {
     [conversationId, queryClient],
   );
 
-  const { sendMessage, connected } = useWebSocket(conversationId, handleIncoming);
+  const { sendMessage, connected } = useWebSocket(conversationId, handleIncoming as (msg: Message) => void);
 
   const handleSend = useCallback(
     (body: string) => {
@@ -52,6 +89,8 @@ function ActiveThread({ conversationId }: { conversationId: number }) {
     },
     [sendMessage],
   );
+
+  const isInputDisabled = !connected || expiredError;
 
   if (isLoading) {
     return (
@@ -68,8 +107,14 @@ function ActiveThread({ conversationId }: { conversationId: number }) {
           Connecting to live chat…
         </div>
       )}
+      {activeSub && <SubscriptionBanner sub={activeSub} />}
+      {expiredError && (
+        <div className="bg-red-50 px-4 py-1.5 text-xs text-red-700 text-center border-b border-red-200">
+          Your text lesson subscription has expired. Messaging is disabled.
+        </div>
+      )}
       <MessageThread messages={messages} />
-      <MessageInput onSend={handleSend} disabled={!connected} />
+      <MessageInput onSend={handleSend} disabled={isInputDisabled} />
     </>
   );
 }

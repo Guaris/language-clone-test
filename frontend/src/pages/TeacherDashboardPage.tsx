@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { lessonsApi } from '@/api/lessons';
 import { teachersApi } from '@/api/teachers';
+import { messagingApi } from '@/api/messaging';
 import { Card, CardBody } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { LessonStatusBadge } from '@/components/LessonStatusBadge';
@@ -41,6 +42,30 @@ export function TeacherDashboardPage() {
   const confirmMutation = useMutation({
     mutationFn: lessonsApi.confirm,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['teacher-lessons'] }),
+  });
+
+  const { data: myPlans } = useQuery({
+    queryKey: ['my-text-plans'],
+    queryFn: messagingApi.listMyPlans,
+  });
+
+  const DURATION_OPTIONS = [1, 3, 7, 14, 30];
+  const [newPlan, setNewPlan] = useState({ name: '', duration_days: 7, price: '' });
+  const [showAddPlan, setShowAddPlan] = useState(false);
+
+  const createPlanMutation = useMutation({
+    mutationFn: () => messagingApi.createPlan({ ...newPlan, price: Number(newPlan.price) }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['my-text-plans'] });
+      setNewPlan({ name: '', duration_days: 7, price: '' });
+      setShowAddPlan(false);
+    },
+  });
+
+  const togglePlanMutation = useMutation({
+    mutationFn: ({ id, is_active }: { id: number; is_active: boolean }) =>
+      messagingApi.updatePlan(id, { is_active }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['my-text-plans'] }),
   });
 
   const pendingLessons = lessons?.results.filter((l) => l.status === 'pending' || l.status === 'confirmed') ?? [];
@@ -136,6 +161,76 @@ export function TeacherDashboardPage() {
                 Add slot
               </Button>
             </div>
+          </CardBody>
+        </Card>
+      </section>
+
+      {/* Text Lesson Plans */}
+      <section>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-lg font-semibold text-gray-900">Text Lesson Plans</h2>
+          <Button size="sm" variant="secondary" onClick={() => setShowAddPlan((v) => !v)}>
+            {showAddPlan ? 'Cancel' : 'Add plan'}
+          </Button>
+        </div>
+        <Card>
+          <CardBody className="space-y-3">
+            {myPlans?.length === 0 && !showAddPlan && (
+              <p className="text-sm text-gray-400">No plans yet. Add one to start offering text lesson access.</p>
+            )}
+            {myPlans?.map((plan) => (
+              <div key={plan.id} className="flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2">
+                <div>
+                  <span className="text-sm font-medium text-gray-800">{plan.name}</span>
+                  <span className="ml-2 text-sm text-gray-500">· {plan.duration_days}d · ${plan.price}</span>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => togglePlanMutation.mutate({ id: plan.id, is_active: !plan.is_active })}
+                  className={plan.is_active ? 'text-green-600' : 'text-gray-400'}
+                >
+                  {plan.is_active ? 'Active' : 'Inactive'}
+                </Button>
+              </div>
+            ))}
+            {showAddPlan && (
+              <div className="flex flex-wrap gap-2 border-t pt-3">
+                <input
+                  type="text"
+                  placeholder="Plan name"
+                  value={newPlan.name}
+                  onChange={(e) => setNewPlan((p) => ({ ...p, name: e.target.value }))}
+                  className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm flex-1 min-w-32"
+                />
+                <select
+                  value={newPlan.duration_days}
+                  onChange={(e) => setNewPlan((p) => ({ ...p, duration_days: Number(e.target.value) }))}
+                  className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm"
+                >
+                  {DURATION_OPTIONS.map((d) => (
+                    <option key={d} value={d}>{d} {d === 1 ? 'day' : 'days'}</option>
+                  ))}
+                </select>
+                <input
+                  type="number"
+                  placeholder="Price ($)"
+                  value={newPlan.price}
+                  onChange={(e) => setNewPlan((p) => ({ ...p, price: e.target.value }))}
+                  className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm w-28"
+                  min="0"
+                  step="0.01"
+                />
+                <Button
+                  size="sm"
+                  onClick={() => createPlanMutation.mutate()}
+                  isLoading={createPlanMutation.isPending}
+                  disabled={!newPlan.name || !newPlan.price}
+                >
+                  Save plan
+                </Button>
+              </div>
+            )}
           </CardBody>
         </Card>
       </section>

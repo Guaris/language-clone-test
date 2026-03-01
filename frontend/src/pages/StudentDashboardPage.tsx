@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { lessonsApi } from '@/api/lessons';
+import { messagingApi } from '@/api/messaging';
 import { useAuth } from '@/hooks/useAuth';
 import { Card, CardBody } from '@/components/ui/card';
 import { LessonStatusBadge } from '@/components/LessonStatusBadge';
 import { Button } from '@/components/ui/button';
-import { CalendarDays } from 'lucide-react';
+import { CalendarDays, MessageSquare } from 'lucide-react';
 
 export function StudentDashboardPage() {
   const { user } = useAuth();
@@ -25,12 +26,68 @@ export function StudentDashboardPage() {
     queryFn: () => lessonsApi.list({ status: 'pending' }),
   });
 
+  const { data: subscriptions } = useQuery({
+    queryKey: ['my-subscriptions'],
+    queryFn: messagingApi.listMySubscriptions,
+    staleTime: 30_000,
+  });
+
+  const activeSubs = subscriptions?.filter((s) => s.status === 'active') ?? [];
+  const expiredSubs = subscriptions?.filter((s) => s.status !== 'active') ?? [];
+
   return (
     <div className="space-y-8">
       <div>
         <h1 className="text-2xl font-bold text-gray-900">Welcome back, {user?.first_name}!</h1>
         <p className="text-gray-500">Manage your upcoming and past lessons.</p>
       </div>
+
+      {/* Text Subscriptions */}
+      {subscriptions && subscriptions.length > 0 && (
+        <section>
+          <h2 className="mb-3 text-lg font-semibold text-gray-900">Text Subscriptions</h2>
+          <div className="space-y-3">
+            {activeSubs.map((sub) => (
+              <Card key={sub.id}>
+                <CardBody className="flex items-center justify-between">
+                  <div className="space-y-1">
+                    <p className="font-medium text-gray-900">{sub.plan.teacher_name}</p>
+                    <p className="text-sm text-gray-500">
+                      {sub.plan.name} · expires {new Date(sub.expires_at).toLocaleDateString()}
+                    </p>
+                    <p className="text-xs text-green-600 font-medium">
+                      {sub.days_remaining} {sub.days_remaining === 1 ? 'day' : 'days'} remaining
+                    </p>
+                  </div>
+                  {sub.conversation_id && (
+                    <Link to={`/messages/${sub.conversation_id}`}>
+                      <Button size="sm">
+                        <MessageSquare className="mr-1.5 h-3.5 w-3.5" />
+                        Go to chat
+                      </Button>
+                    </Link>
+                  )}
+                </CardBody>
+              </Card>
+            ))}
+            {expiredSubs.map((sub) => (
+              <Card key={sub.id} className="opacity-60">
+                <CardBody className="flex items-center justify-between">
+                  <div className="space-y-1">
+                    <p className="font-medium text-gray-500">{sub.plan.teacher_name}</p>
+                    <p className="text-sm text-gray-400">
+                      {sub.plan.name} · expired {new Date(sub.expires_at).toLocaleDateString()}
+                    </p>
+                  </div>
+                  <Link to={`/teachers/${sub.plan.teacher}`}>
+                    <Button variant="secondary" size="sm">Renew</Button>
+                  </Link>
+                </CardBody>
+              </Card>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Pending */}
       {pendingData && pendingData.results.length > 0 && (

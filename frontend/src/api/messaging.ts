@@ -1,5 +1,5 @@
 import client from './client';
-import type { Conversation, Message, PaginatedResponse } from '@/types';
+import type { Conversation, Message, PaginatedResponse, TextLessonPlan, TextLessonSubscription } from '@/types';
 
 export const messagingApi = {
   listConversations: () =>
@@ -23,4 +23,22 @@ export const messagingApi = {
 
   unreadCount: () =>
     client.get<{ unread_count: number }>('/messaging/unread-count/').then((r) => r.data),
+
+  listTeacherPlans: (teacherId: number) =>
+    client.get<TextLessonPlan[]>(`/messaging/teachers/${teacherId}/plans/`).then((r) => r.data),
+
+  listMySubscriptions: () =>
+    client.get<TextLessonSubscription[]>('/messaging/subscriptions/').then((r) => r.data),
+
+  purchaseSubscription: (planId: number) =>
+    client.post<TextLessonSubscription>('/messaging/subscriptions/create/', { plan_id: planId }).then((r) => r.data),
+
+  listMyPlans: () =>
+    client.get<TextLessonPlan[]>('/messaging/plans/').then((r) => r.data),
+
+  createPlan: (data: { name: string; duration_days: number; price: number }) =>
+    client.post<TextLessonPlan>('/messaging/plans/', data).then((r) => r.data),
+
+  updatePlan: (id: number, data: Partial<TextLessonPlan>) =>
+    client.patch<TextLessonPlan>(`/messaging/plans/${id}/`, data).then((r) => r.data),
 };
