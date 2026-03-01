@@ -13,6 +13,7 @@ import { StudentDashboardPage } from '@/pages/StudentDashboardPage';
 import { TeacherDashboardPage } from '@/pages/TeacherDashboardPage';
 import { LessonDetailPage } from '@/pages/LessonDetailPage';
 import { ReviewPage } from '@/pages/ReviewPage';
+import { MessagingPage } from '@/pages/MessagingPage';
 import { useAuth } from '@/hooks/useAuth';
 
 const queryClient = new QueryClient({
@@ -45,6 +46,8 @@ function AppRoutes() {
         <Route path="dashboard/teacher" element={<RequireAuth><TeacherDashboardPage /></RequireAuth>} />
         <Route path="lessons/:id" element={<RequireAuth><LessonDetailPage /></RequireAuth>} />
         <Route path="lessons/:id/review" element={<RequireAuth><ReviewPage /></RequireAuth>} />
+        <Route path="messages" element={<RequireAuth><MessagingPage /></RequireAuth>} />
+        <Route path="messages/:conversationId" element={<RequireAuth><MessagingPage /></RequireAuth>} />
       </Route>
     </Routes>
   );

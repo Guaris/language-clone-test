@@ -93,6 +93,23 @@ export interface Review {
   created_at: string;
 }
 
+export interface Message {
+  id: number;
+  sender: User;
+  body: string;
+  created_at: string;
+  read_at: string | null;
+}
+
+export interface Conversation {
+  id: number;
+  other_user: User;
+  lesson: { id: number; scheduled_at: string } | null;
+  last_message: Message | null;
+  unread_count: number;
+  created_at: string;
+}
+
 export interface PaginatedResponse<T> {
   count: number;
   next: string | null;

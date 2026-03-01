@@ -1,11 +1,12 @@
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { lessonsApi } from '@/api/lessons';
+import { messagingApi } from '@/api/messaging';
 import { useAuth } from '@/hooks/useAuth';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { LessonStatusBadge } from '@/components/LessonStatusBadge';
-import { CheckCircle, XCircle, AlertTriangle } from 'lucide-react';
+import { CheckCircle, XCircle, AlertTriangle, MessageSquare } from 'lucide-react';
 
 function Countdown({ deadline }: { deadline: string }) {
   const ends = new Date(deadline);
@@ -21,6 +22,7 @@ export function LessonDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const lessonId = Number(id);
 
   const { data: lesson, isLoading } = useQuery({
@@ -37,6 +39,12 @@ export function LessonDetailPage() {
   const cancelMutation = useMutation({ mutationFn: () => lessonsApi.cancel(lessonId), ...mutationOptions });
   const disputeMutation = useMutation({ mutationFn: () => lessonsApi.dispute(lessonId), ...mutationOptions });
 
+  const messageMutation = useMutation({
+    mutationFn: (otherUserId: number) =>
+      messagingApi.getOrCreate({ other_user_id: otherUserId, lesson_id: lessonId }),
+    onSuccess: (conv) => navigate(`/messages/${conv.id}`),
+  });
+
   if (isLoading) return <div className="py-20 text-center text-gray-500">Loading...</div>;
   if (!lesson) return <div className="py-20 text-center text-gray-500">Lesson not found.</div>;
 
@@ -47,6 +55,7 @@ export function LessonDetailPage() {
   const canCancel = (isStudent || isTeacher) && (lesson.status === 'pending' || lesson.status === 'confirmed');
   const canDispute = (isStudent || isTeacher) && lesson.status === 'confirmed';
   const canReview = isStudent && lesson.status === 'completed';
+  const otherPartyUserId = isStudent ? lesson.teacher.user.id : lesson.student.id;
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -148,6 +157,16 @@ export function LessonDetailPage() {
           <Link to={`/lessons/${lesson.id}/review`}>
             <Button variant="secondary">Leave a review</Button>
           </Link>
+        )}
+        {(isStudent || isTeacher) && (
+          <Button
+            variant="secondary"
+            onClick={() => messageMutation.mutate(otherPartyUserId)}
+            isLoading={messageMutation.isPending}
+          >
+            <MessageSquare className="mr-1.5 h-4 w-4" />
+            Message
+          </Button>
         )}
       </div>
     </div>

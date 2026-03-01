@@ -9,4 +9,5 @@ urlpatterns = [
     path("api/teachers/", include("apps.teachers.urls")),
     path("api/lessons/", include("apps.lessons.urls")),
     path("api/reviews/", include("apps.reviews.urls")),
+    path("api/messaging/", include("apps.messaging.urls")),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

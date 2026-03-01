@@ -1,18 +1,21 @@
 import { useParams, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation } from '@tanstack/react-query';
 import { teachersApi } from '@/api/teachers';
 import { reviewsApi } from '@/api/reviews';
+import { messagingApi } from '@/api/messaging';
+import { useAuth } from '@/hooks/useAuth';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { StarRating } from '@/components/ui/star-rating';
 import { Button } from '@/components/ui/button';
-import { User, BookOpen } from 'lucide-react';
+import { User, BookOpen, MessageSquare } from 'lucide-react';
 
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export function TeacherProfilePage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const teacherId = Number(id);
 
   const { data: teacher, isLoading } = useQuery({
@@ -31,6 +34,11 @@ export function TeacherProfilePage() {
     queryKey: ['reviews', teacherId],
     queryFn: () => reviewsApi.list(teacherId),
     enabled: !!teacherId,
+  });
+
+  const messageMutation = useMutation({
+    mutationFn: (otherUserId: number) => messagingApi.getOrCreate({ other_user_id: otherUserId }),
+    onSuccess: (conv) => navigate(`/messages/${conv.id}`),
   });
 
   if (isLoading) return <div className="py-20 text-center text-gray-500">Loading...</div>;
@@ -59,7 +67,19 @@ export function TeacherProfilePage() {
                 </div>
                 <div className="text-right">
                   <p className="text-2xl font-bold text-blue-600">${teacher.hourly_rate}<span className="text-base font-normal text-gray-400">/hr</span></p>
-                  <Button className="mt-2" onClick={() => navigate(`/book/${teacher.id}`)}>Book a lesson</Button>
+                  <div className="mt-2 flex gap-2">
+                    <Button onClick={() => navigate(`/book/${teacher.id}`)}>Book a lesson</Button>
+                    {user && user.id !== teacher.user.id && (
+                      <Button
+                        variant="secondary"
+                        onClick={() => messageMutation.mutate(teacher.user.id)}
+                        isLoading={messageMutation.isPending}
+                      >
+                        <MessageSquare className="mr-1.5 h-4 w-4" />
+                        Message
+                      </Button>
+                    )}
+                  </div>
                 </div>
               </div>
               <div className="flex items-center gap-4 text-sm text-gray-500">

@@ -1,11 +1,21 @@
 import { Link, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
+import { messagingApi } from '@/api/messaging';
 import { Button } from '@/components/ui/button';
 import { GraduationCap } from 'lucide-react';
 
 export function Navbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+
+  const { data: unreadData } = useQuery({
+    queryKey: ['unread-count'],
+    queryFn: messagingApi.unreadCount,
+    enabled: !!user,
+    refetchInterval: 30_000,
+  });
+  const unreadCount = unreadData?.unread_count ?? 0;
 
   const handleLogout = () => {
     logout();
@@ -34,6 +44,14 @@ export function Navbar() {
                   Teacher View
                 </Link>
               )}
+              <Link to="/messages" className="relative text-sm text-gray-600 hover:text-gray-900">
+                Messages
+                {unreadCount > 0 && (
+                  <span className="absolute -top-1.5 -right-2.5 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
+              </Link>
               <Button variant="ghost" size="sm" onClick={handleLogout}>
                 Log out
               </Button>
